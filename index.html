@@ -10,21 +10,22 @@
     color: #f0f0f5;
     font-family: system-ui, sans-serif;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     padding: 40px 20px;
   }
   h1 {
-    text-align: center;
-    font-size: 1.4rem;
+    font-size: 1.3rem;
     font-weight: 500;
-    letter-spacing: 2px;
-    margin-bottom: 30px;
+    letter-spacing: 3px;
+    margin-bottom: 28px;
     color: #8a8aff;
   }
   .input-wrap {
     display: flex;
-    justify-content: center;
     gap: 12px;
-    margin-bottom: 40px;
+    margin-bottom: 32px;
   }
   input {
     background: #1a1a22;
@@ -33,7 +34,7 @@
     padding: 12px 20px;
     font-size: 1.1rem;
     color: #fff;
-    width: 300px;
+    width: 280px;
     outline: none;
     text-align: center;
     letter-spacing: 1px;
@@ -52,20 +53,14 @@
   }
   button:hover { background: #a0a0ff; }
 
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 30px;
-    max-width: 1100px;
-    margin: 0 auto;
-  }
-  .card {
+  /* ---- single viewer ---- */
+  .viewer {
+    position: relative;
+    width: 320px;
     border-radius: 18px;
     overflow: hidden;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-    transition: transform 0.3s;
+    box-shadow: 0 12px 50px rgba(0,0,0,0.6);
   }
-  .card:hover { transform: translateY(-6px); }
   canvas {
     display: block;
     width: 100%;
@@ -73,88 +68,130 @@
   }
   .label {
     text-align: center;
-    padding: 10px;
+    padding: 12px;
     font-size: 0.8rem;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: #777;
+    color: #999;
     background: #1a1a22;
   }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 22px;
+  }
+  .arrow {
+    background: #1a1a22;
+    border: 1px solid #333;
+    color: #fff;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+  .arrow:hover { background: #8a8aff; color: #0d0d0f; border-color: #8a8aff; }
+  .dots { display: flex; gap: 8px; }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #333;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .dot.active { background: #8a8aff; transform: scale(1.3); }
 </style>
 </head>
 <body>
 
-<h1>3-STYLE WALLPAPER GENERATOR</h1>
+<h1>3-STYLE WALLPAPER</h1>
 
 <div class="input-wrap">
   <input id="textInput" type="text" placeholder="Type something..." value="hello" maxlength="20">
   <button onclick="render()">Generate</button>
 </div>
 
-<div class="gallery">
-  <div class="card">
-    <canvas id="c1" width="600" height="800"></canvas>
-    <div class="label">Style 1 — Neon Glow</div>
-  </div>
-  <div class="card">
-    <canvas id="c2" width="600" height="800"></canvas>
-    <div class="label">Style 2 — Glassmorphic</div>
-  </div>
-  <div class="card">
-    <canvas id="c3" width="600" height="800"></canvas>
-    <div class="label">Style 3 — Retro Gradient</div>
-  </div>
+<div class="viewer">
+  <canvas id="cv" width="600" height="800"></canvas>
+  <div class="label" id="label"></div>
+</div>
+
+<div class="nav">
+  <button class="arrow" onclick="prev()">‹</button>
+  <div class="dots" id="dots"></div>
+  <button class="arrow" onclick="next()">›</button>
 </div>
 
 <script>
 const input = document.getElementById('textInput');
-input.addEventListener('input', render);
-window.addEventListener('load', render);
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const labelEl = document.getElementById('label');
+const dotsEl = document.getElementById('dots');
+
+const STYLES = ['Neon Glow', 'Glassmorphic', 'Retro Gradient'];
+let current = 0;
+
+// build dots
+STYLES.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  d.onclick = () => { current = i; render(); };
+  dotsEl.appendChild(d);
+});
+
+function updateDots() {
+  [...dotsEl.children].forEach((d, i) =>
+    d.classList.toggle('active', i === current));
+}
 
 function render() {
   const text = (input.value || 'hello').toUpperCase();
-  drawStyle1(text);
-  drawStyle2(text);
-  drawStyle3(text);
+  if (current === 0) drawStyle1(text);
+  if (current === 1) drawStyle2(text);
+  if (current === 2) drawStyle3(text);
+  labelEl.textContent = `Style ${current + 1} — ${STYLES[current]}`;
+  updateDots();
 }
+
+function next() { current = (current + 1) % 3; render(); }
+function prev() { current = (current + 2) % 3; render(); }
+
+input.addEventListener('input', render);
+window.addEventListener('load', render);
 
 /* ---------- STYLE 1: NEON GLOW ---------- */
 function drawStyle1(text) {
-  const c = document.getElementById('c1');
-  const ctx = c.getContext('2d');
-  const W = c.width, H = c.height;
-
-  // dark background
+  const W = cv.width, H = cv.height;
   ctx.fillStyle = '#08080f';
   ctx.fillRect(0, 0, W, H);
 
-  // subtle grid
   ctx.strokeStyle = 'rgba(255,255,255,0.03)';
   ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 40) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-  }
-  for (let y = 0; y < H; y += 40) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-  }
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
 
-  // neon circle accent
   ctx.save();
   ctx.translate(W/2, H/2);
   ctx.beginPath();
-  ctx.arc(0, 0, 180, 0, Math.PI * 2);
+  ctx.arc(0, 0, 180, 0, Math.PI*2);
   ctx.strokeStyle = 'rgba(138,138,255,0.15)';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
 
-  // text with neon glow
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const fontSize = Math.min(140, 520 / text.length);
   ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
 
-  // outer glow layers
   ctx.shadowColor = '#8a8aff';
   ctx.shadowBlur = 60;
   ctx.fillStyle = '#8a8aff';
@@ -164,10 +201,8 @@ function drawStyle1(text) {
   ctx.shadowColor = '#b0b0ff';
   ctx.fillStyle = '#ffffff';
   ctx.fillText(text, W/2, H/2);
-
   ctx.shadowBlur = 0;
 
-  // accent lines
   ctx.strokeStyle = 'rgba(138,138,255,0.5)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -178,11 +213,7 @@ function drawStyle1(text) {
 
 /* ---------- STYLE 2: GLASSMORPHIC ---------- */
 function drawStyle2(text) {
-  const c = document.getElementById('c2');
-  const ctx = c.getContext('2d');
-  const W = c.width, H = c.height;
-
-  // colorful gradient background
+  const W = cv.width, H = cv.height;
   const g = ctx.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, '#ff6b9d');
   g.addColorStop(0.5, '#c44dff');
@@ -190,7 +221,6 @@ function drawStyle2(text) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // blobs
   const blobs = [
     [W*0.2, H*0.25, 160, 'rgba(255,255,255,0.25)'],
     [W*0.8, H*0.7, 200, 'rgba(255,255,180,0.2)'],
@@ -204,7 +234,6 @@ function drawStyle2(text) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
   });
 
-  // frosted glass panel
   const panelW = W * 0.8, panelH = H * 0.35;
   const px = (W - panelW) / 2, py = (H - panelH) / 2;
 
@@ -213,13 +242,11 @@ function drawStyle2(text) {
   roundRect(ctx, px, py, panelW, panelH, 30);
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
   ctx.fill();
-
   ctx.strokeStyle = 'rgba(255,255,255,0.5)';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
 
-  // text
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const fontSize = Math.min(120, 420 / text.length);
@@ -230,7 +257,6 @@ function drawStyle2(text) {
   ctx.fillText(text, W/2, H/2);
   ctx.shadowBlur = 0;
 
-  // small sub label
   ctx.font = '400 18px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.7)';
   ctx.fillText('GLASS EDITION', W/2, H/2 + panelH*0.35);
@@ -248,11 +274,7 @@ function roundRect(ctx, x, y, w, h, r) {
 
 /* ---------- STYLE 3: RETRO GRADIENT ---------- */
 function drawStyle3(text) {
-  const c = document.getElementById('c3');
-  const ctx = c.getContext('2d');
-  const W = c.width, H = c.height;
-
-  // retro sunset gradient
+  const W = cv.width, H = cv.height;
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#1a0033');
   g.addColorStop(0.4, '#ff2e63');
@@ -261,7 +283,6 @@ function drawStyle3(text) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // retro sun
   ctx.beginPath();
   ctx.arc(W/2, H*0.62, 150, 0, Math.PI*2);
   const sunG = ctx.createLinearGradient(0, H*0.62 - 150, 0, H*0.62 + 150);
@@ -270,27 +291,21 @@ function drawStyle3(text) {
   ctx.fillStyle = sunG;
   ctx.fill();
 
-  // horizontal scan lines over sun (retro effect)
   ctx.fillStyle = 'rgba(26,0,51,0.9)';
   for (let y = H*0.62 - 20; y < H*0.62 + 150; y += 18) {
     ctx.fillRect(W/2 - 160, y, 320, 8);
   }
 
-  // text
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const fontSize = Math.min(130, 460 / text.length);
   ctx.font = `900 ${fontSize}px Georgia, serif`;
-
-  // outlined retro text
   ctx.lineWidth = 8;
   ctx.strokeStyle = '#1a0033';
   ctx.strokeText(text, W/2, H/2);
-
   ctx.fillStyle = '#ffe66d';
   ctx.fillText(text, W/2, H/2);
 
-  // small stars
   ctx.fillStyle = 'rgba(255,255,255,0.6)';
   for (let i = 0; i < 40; i++) {
     const sx = Math.random() * W;
